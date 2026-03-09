@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stealc Malware Analysis</title>
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="background-grid"></div>
+
+<nav class="navbar">
+
+<div class="nav-left">
+Protocol-13 / writeups / oski
+</div>
+
+<div class="nav-right">
+<a href="https://protocol-13.github.io/writeups/">← back</a>
+</div>
+
+</nav>
+
+
+<main>
+
+<section class="terminal">
+
+<div class="terminal-header">
+<span class="dot red"></span>
+<span class="dot yellow"></span>
+<span class="dot green"></span>
+<span class="title">stealc-malware-analysis</span>
+</div>
+
+
+<div class="terminal-body">
+
+<h1>Analysis of Stealc Malware</h1>
+
+<p class="subtitle">
+Malware Analysis Lab • Any.Run Investigation
+</p>
+
+<hr>
+
+
+<h2>What I Learned</h2>
+
+<p>
+This lab offered a deep dive into real-world malware analysis using sandbox tools such as Any.Run and VirusTotal. The investigation focused on a malicious document distributed via phishing which dropped the Stealc malware, enabling credential theft, C2 communication, and self-deletion.
+</p>
+
+<ul>
+<li>Extracting IOCs such as RC4 keys, IP addresses, and DLL usage</li>
+<li>Analyzing malware behavior using dynamic sandboxing</li>
+<li>Understanding how attackers encrypt configurations</li>
+<li>Credential theft using SQLite browser databases</li>
+<li>Malware self-deletion and cleanup techniques</li>
+<li>Mapping malware activity to MITRE ATT&CK techniques</li>
+</ul>
+
+
+<hr>
+
+<h2>Q1 — Malware Creation Time</h2>
+
+<p>Tool Used:</p>
+
+<div class="terminal-box">
+Any.Run → Static Details Tab
+</div>
+
+<p>
+The timestamp extracted from the PE header indicates when the malware was compiled.
+</p>
+
+<div class="result">
+September 28, 2022 — 17:40:46 UTC
+</div>
+
+<p>Alternate Method:</p>
+
+<div class="terminal-box">
+VirusTotal → Details → File Information → Compilation Timestamp
+</div>
+
+
+<hr>
+
+<h2>Q2 — Command and Control Server</h2>
+
+<p>Tool Used:</p>
+
+<div class="terminal-box">
+Any.Run → Network Connections
+</div>
+
+<p>
+The malware establishes outbound connections to the following C2 server:
+</p>
+
+<div class="code">
+171.22.28.221
+</div>
+
+<p>
+Multiple communication attempts were observed via HTTP requests to .php and executable resources.
+</p>
+
+
+<hr>
+
+<h2>Q3 — First Library Loaded</h2>
+
+<p>
+Examining the sandbox execution revealed the first library requested after infection.
+</p>
+
+<div class="result">
+sqlite3.dll
+</div>
+
+<p>
+This indicates interaction with local browser SQLite databases where stored credentials are located.
+</p>
+
+
+<hr>
+
+<h2>Q4 — RC4 Encryption Key</h2>
+
+<p>Tool Used:</p>
+
+<div class="terminal-box">
+Any.Run → Malware Configuration Section
+</div>
+
+<p>
+The RC4 key used to decrypt base64-encoded configuration strings was identified as:
+</p>
+
+<div class="code">
+5329514621441247975720749009
+</div>
+
+
+<hr>
+
+<h2>Q5 — Credential Theft Technique</h2>
+
+<p>Tool Used:</p>
+
+<div class="terminal-box">
+Any.Run → MITRE ATT&CK Mapping
+</div>
+
+<p>
+The main technique used by the malware for credential harvesting:
+</p>
+
+<div class="result">
+T1555 — Credentials from Password Stores
+</div>
+
+<p>
+The malware accesses browser SQLite databases to extract saved usernames and passwords.
+</p>
+
+
+<hr>
+
+<h2>Q6 — Target Directory for Deletion</h2>
+
+<p>Tool Used:</p>
+
+<div class="terminal-box">
+Any.Run → Process Tree → cmd.exe child
+</div>
+
+<p>
+The malware attempts to remove evidence using command line deletion commands:
+</p>
+
+<div class="code">
+C:\Users\admin\AppData\Local\Temp\VPN.exe
+</div>
+
+<div class="code">
+C:\ProgramData\*.dll
+</div>
+
+<p>
+The deletion process is executed using:
+</p>
+
+<div class="terminal-box">
+cmd /c del
+</div>
+
+
+<hr>
+
+<h2>Q7 — Self Deletion Delay</h2>
+
+<p>
+After successfully exfiltrating collected credentials and data, the malware initiates self-destruction.
+</p>
+
+<p>
+Observed delay before deletion:
+</p>
+
+<div class="result">
+5 seconds
+</div>
+
+<p>
+This timed execution behavior helps attackers evade detection and forensic recovery.
+</p>
+
+
+<hr>
+
+<h2>Security Takeaways</h2>
+
+<ul>
+<li>Monitor suspicious document downloads and email attachments</li>
+<li>Deploy sandbox environments to analyze unknown files</li>
+<li>Detect unusual SQLite database access patterns</li>
+<li>Monitor outbound connections to unknown IPs</li>
+<li>Use EDR tools capable of detecting credential theft behavior</li>
+</ul>
+
+
+</div>
+</section>
+
+</main>
+
+<script src="script.js"></script>
+
+</body>
+</html>
